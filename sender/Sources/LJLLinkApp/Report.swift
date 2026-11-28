@@ -149,7 +149,7 @@ struct ReportSheet: View {
                 }
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Palette.line))
             Toggle(L.t("Diagnosedaten anhängen", "Include diagnostic data"), isOn: $withDiag)
-            Text(L.t("Version von App, macOS und Serato, Verbindung zu LJ Link, Zustand der Decks (Länge, Position, Waveform) und die letzten Protokollzeilen. Keine Tracktitel, keine Artists, keine Dateinamen, kein Club-Schlüssel.",
+            Text(L.t("Version von App, macOS und Serato, Verbindung zu LJ Link, Zustand der Decks (Länge, Position, Waveform) und die letzten Log-Zeilen. Keine Tracktitel, keine Artists, keine Dateinamen, kein Club-Schlüssel.",
                      "Versions of the app, macOS and Serato, the connection to LJ Link, the state of the decks (length, position, waveform) and the last log lines. No track titles, no artists, no file names, no club key."))
                 .font(.system(size: 11)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
             DisclosureGroup(L.t("Diagnosedaten ansehen", "Show diagnostic data")) {

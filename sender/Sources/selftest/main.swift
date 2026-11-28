@@ -645,11 +645,70 @@ check(waitUntil(5) { s3.list.contains(.rejected("old")) }, "approval: an LJ Link
 check(booth.hellos.first?["device"] == nil, "approval: no pseudonym to an LJ Link without pair=1")
 c3.stop()
 
+// With club.json the key alone logs in: no pseudonym, also to an LJ Link that can approve (legal review, MUSS 1).
+booth.mode = "pending-welcome"; booth.hellos = []
+let s5 = States()
+let c5 = Connection(config: ClubConfig(version: 1, club: "Testclub", hosts: ["127.0.0.1"], port: booth.port, key: "k123"),
+                    hello: { key, device in .hello(key: key, device: device, name: "Test-Mac", software: "Serato DJ Pro", app: "0.4.1", names: false) },
+                    resend: { [] }, onState: { s5.add($0) })
+c5.moreHosts = { [Place(host: "127.0.0.1", port: booth.port, booth: "b00b5", pair: true, name: "LJ Link (Mock)")] }
+c5.device = { Pairing.device(booth: $0, secret: "test-uuid") }
+c5.start()
+check(waitUntil(5) { !booth.hellos.isEmpty }, "club.json: hello sent")
+check(booth.hellos.first?["key"] as? String == "k123" && booth.hellos.first?["device"] == nil,
+      "club.json: hello with the key and without the pseudonym, even to an LJ Link that can approve")
+c5.stop()
+
 let s4 = States()
 let c4 = Connection(config: nil, hello: { _, _ in .ping }, resend: { [] }, onState: { s4.add($0) })
 c4.start()
 check(waitUntil(2) { s4.list.contains(.searching) }, "approval: nothing found yet -> 'looking for LJ Link'")
 c4.stop()
+
+// MARK: Suite-Diagnose v1 (Link-Suite help assistant)
+let dtmp = FileManager.default.temporaryDirectory.appendingPathComponent("ljl-diag-\(UUID().uuidString)")
+check(Diagnose(version: "0.4.1", suiteDir: dtmp) == nil, "diagnose: no Link-Suite folder on this Mac -> nothing is written")
+try! FileManager.default.createDirectory(at: dtmp, withIntermediateDirectories: true)
+let dg = Diagnose(version: "0.4.1", suiteDir: dtmp)!
+dg.start()
+func diagDoc() -> [String: Any] {
+    dg.flush()
+    guard let d = try? Data(contentsOf: dg.file) else { return [:] }
+    return (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
+}
+check(waitUntil(3) { FileManager.default.fileExists(atPath: dg.file.path) }, "diagnose: diagnose/ljl.json appears at the start")
+var dd = diagDoc()
+check(dd["suite"] as? String == "diagnose" && dd["v"] as? Int == 1 && dd["id"] as? String == "ljl" && dd["app"] as? String == "LJL Link"
+      && dd["version"] as? String == "0.4.1" && dd["running"] as? Bool == true, "diagnose: required fields (suite, v, id, app, version, running)")
+check((dd["at"] as? String)?.hasSuffix("Z") == true && (dd["os"] as? String)?.hasPrefix("macOS ") == true, "diagnose: time in UTC and the macOS version")
+let homePath = FileManager.default.homeDirectoryForCurrentUser.path
+dg.report(summary: [("App", homePath + "/Desktop/LJL Link.app"), ("Stick", "/Volumes/ANNAS STICK/LJL Link.app"), ("Zeile", "a\nb")],
+          checks: [Diagnose.Check("Serato-Ordner", ok: true, "gefunden")])
+for i in 0..<40 { dg.error("Fehler \(i) " + String(repeating: "x", count: 600)) }
+Thread.sleep(forTimeInterval: 1.1)
+dd = diagDoc()
+let dtext = (try? String(contentsOf: dg.file, encoding: .utf8)) ?? ""
+let sum = dd["summary"] as? [String: String] ?? [:]
+check(sum["App"] == "~/Desktop/LJL Link.app" && !dtext.contains(homePath), "diagnose: the home folder becomes ~ (no user name)")
+check(sum["Stick"] == "/Volumes/…/LJL Link.app", "diagnose: the stick's name is hidden")
+check(sum["Zeile"] == "a b", "diagnose: one line per value")
+let derr = dd["errors"] as? [[String: Any]] ?? []
+check(derr.count == 20 && (derr.last?["text"] as? String)?.hasPrefix("Fehler 39") == true, "diagnose: the last 20 errors, newest last")
+check((derr.first?["text"] as? String)?.count ?? 999 <= 300, "diagnose: an error is cut to 300 characters")
+check(((try? Data(contentsOf: dg.file))?.count ?? .max) <= Diagnose.maxBytes, "diagnose: the file stays within 16 KB")
+check((dd["checks"] as? [[String: Any]])?.first?["ok"] as? Bool == true, "diagnose: checks written")
+dg.stop()
+check(diagDoc()["running"] as? Bool == false, "diagnose: running false after quitting")
+check(!FileManager.default.fileExists(atPath: dg.file.path + ".tmp"), "diagnose: no temporary file left")
+// A folder that cannot be written: no crash, nothing else happens.
+let ro = dtmp.appendingPathComponent("ro")
+try! FileManager.default.createDirectory(at: ro.appendingPathComponent("diagnose"), withIntermediateDirectories: true)
+try! FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: ro.appendingPathComponent("diagnose").path)
+let dro = Diagnose(version: "0.4.1", suiteDir: ro)!
+dro.start(); dro.error("x"); dro.flush(); dro.stop()
+check(!FileManager.default.fileExists(atPath: dro.file.path), "diagnose: a folder that cannot be written is ignored, the app goes on")
+try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: ro.appendingPathComponent("diagnose").path)
+try? FileManager.default.removeItem(at: dtmp)
 
 try? FileManager.default.removeItem(at: tmp)
 print(failures == 0 ? "all checks passed" : "\(failures) check(s) failed")

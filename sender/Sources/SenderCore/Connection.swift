@@ -119,7 +119,9 @@ public final class Connection: NSObject, URLSessionWebSocketDelegate {
         task = t
         t.resume()
         let key = config?.key
-        let dev = p.pair ? p.booth.flatMap { device($0) } : nil
+        // The pseudonym only without a club key (legal review 20.11.2026, MUSS 1): with club.json the key alone logs in,
+        // and the Mac's hardware ID is not even read.
+        let dev = (key ?? "").isEmpty && p.pair ? p.booth.flatMap { device($0) } : nil
         t.send(.string(hello(key, dev).json)) { [weak self] err in
             if err != nil { self?.queue.async { self?.lost("\(host) nicht erreichbar") } }
         }

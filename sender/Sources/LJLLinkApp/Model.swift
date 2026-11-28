@@ -12,7 +12,7 @@ enum L {
 @MainActor
 final class Model: ObservableObject {
     static let shared = Model()
-    static let version = "0.4.0"
+    static let version = "0.4.1"
 
     enum Phase: Equatable { case askNames, running }
     enum Link: Equatable { case connecting, connected, rejected, waiting, pending }
@@ -56,6 +56,10 @@ final class Model: ObservableObject {
 
     private var sender: Sender?
     private var timer: Timer?
+    /// Suite-Diagnose v1 for the Link-Suite help assistant: only if Link-Suite is installed on this Mac (its data folder
+    /// exists). Holds the state only – no track names, no names of people, no chat, no key, no computer names.
+    private let diag = Diagnose(version: Model.version)
+    private var rejectReason: String?
 
     private init() {
         // The club's stick: club.json next to the app (optional). During development also LJL_CLUB=<file>.
@@ -63,6 +67,8 @@ final class Model: ObservableObject {
         if club == nil, let c = ClubConfig.load() { club = c }
         phase = .askNames
         startChat()
+        diag?.start()
+        reportDiag()
         // Development and tests: answer the question at start (LJL_NAMES=1 or 0).
         if phase == .askNames, let a = ProcessInfo.processInfo.environment["LJL_NAMES"] {
             DispatchQueue.main.async { Model.shared.start(names: a == "1") }
@@ -129,7 +135,52 @@ final class Model: ObservableObject {
         let d = sender.status()
         if d != decks { decks = d }
         let sc = sender.screenStatus
-        if sc != screen { screen = sc }
+        if sc != screen {
+            if case .denied = sc { diag?.error("Bildschirmaufnahme nicht erlaubt – ohne mitlaufende Position") }
+            screen = sc
+        }
+        reportDiag()
+    }
+
+    /// The state for the diagnosis file (SPEC.md "Was nie hinein darf": nothing from the DJ's library, no booth or
+    /// computer names, only states and counts).
+    private func reportDiag() {
+        guard let diag else { return }
+        let conn: String
+        switch link {
+        case .connected: conn = "verbunden"
+        case .pending: conn = "wartet auf Freigabe in der Booth"
+        case .rejected: conn = "abgelehnt (\(rejectReason ?? "?"))"
+        case .waiting: conn = "LJ Link nicht erreichbar"
+        case .connecting: conn = "sucht LJ Link"
+        }
+        let screenText: String
+        switch screen {
+        case .reading: screenText = "liest die Zeitanzeige"
+        case .denied: screenText = "nicht erlaubt"
+        case .waiting: screenText = "wartet auf das Serato-Fenster"
+        case .off: screenText = "noch nicht gestartet"
+        }
+        let withWave = decks.filter(\.waveform).count, withPos = decks.filter { $0.positionMs != nil }.count
+        var summary: [(String, String)] = [
+            ("Phase", phase == .running ? "sendet" : "wartet auf die Frage nach Tracknamen"),
+            ("Start", Bundle.main.bundlePath.hasPrefix("/Volumes/") ? "vom USB-Stick" : "vom Mac"),
+            ("club.json", club == nil ? "keine (Freigabe in der Booth)" : "vorhanden"),
+            ("Verbindung zu LJ Link", phase == .running ? conn : "noch nicht gestartet"),
+            ("Decks", "\(decks.count) mit Track, \(withWave) mit Waveform, \(withPos) mit Position"),
+            ("Tracknamen", names ? "an" : "aus"),
+            ("Bildschirmaufnahme", screenText),
+            ("Serato", seratoFound ? "Ordner gefunden" : "Ordner nicht gefunden"),
+            ("Suite-Chat", chatOn ? "an, \(chatMembers.count) im Raum" : "aus"),
+        ]
+        if phase != .running { summary.removeAll { $0.0 == "Decks" } }
+        let checks = [
+            Diagnose.Check("Serato-Ordner", ok: seratoFound, seratoFound ? "gefunden" : "~/Music/_Serato_ fehlt – Serato einmal starten"),
+            Diagnose.Check("Verbindung zu LJ Link", ok: link == .connected, phase == .running ? conn : "noch nicht gestartet"),
+            Diagnose.Check("Bildschirmaufnahme", ok: screen == .reading, screenText),
+            Diagnose.Check("Suite-Chat", ok: chatNote == nil, chatNote == nil ? (chatOn ? "läuft" : "aus") : "Netzwerk-Port belegt"),
+        ]
+        diag.report(summary: summary, checks: checks)
     }
 
     func setNames(_ on: Bool) {
@@ -150,13 +201,15 @@ final class Model: ObservableObject {
                            "Looking for LJ Link in the network … This Mac has to be in the same network as the booth computer.")
         case .pending(let n):
             link = .pending
-            linkText = L.t("Gefunden: \(n). Warte auf Freigabe in der Booth – die Lichttechnik klickt dort einmal auf „Erlauben“, danach kennt LJ Link diesen Mac.",
-                           "Found: \(n). Waiting for approval in the booth – the lighting tech clicks “Allow” there once; after that LJ Link knows this Mac.")
+            linkText = L.t("Gefunden: \(n). Warte auf Freigabe in der Booth – LJ Link zeigt dort den Namen und die IP-Adresse dieses Macs, die Lichttechnik klickt einmal auf „Erlauben“, danach kennt LJ Link diesen Mac.",
+                           "Found: \(n). Waiting for approval in the booth – LJ Link shows the name and IP address of this Mac there, the lighting tech clicks “Allow” once; after that LJ Link knows this Mac.")
         case .connected(let c):
             link = .connected
             boothName = c
             linkText = L.t("Verbunden mit LJ Link – \(c)", "Connected to LJ Link – \(c)")
         case .rejected(let r):
+            if link != .rejected || rejectReason != r { diag?.error("LJ Link hat abgelehnt (\(r))") }
+            rejectReason = r
             link = .rejected
             switch r {
             case "key": linkText = L.t("Der Club-Schlüssel auf diesem Stick gilt nicht mehr. Bitte den Stick in der Booth neu vorbereiten lassen.",
@@ -174,6 +227,7 @@ final class Model: ObservableObject {
             default: linkText = L.t("LJ Link hat abgelehnt (\(r)).", "LJ Link refused (\(r)).")
             }
         case .waiting:
+            if link == .connected { diag?.error("Verbindung zu LJ Link verloren") }
             link = .waiting
             linkText = L.t("LJ Link nicht erreichbar – neuer Versuch …", "LJ Link not reachable – trying again …")
         }
@@ -259,6 +313,8 @@ final class Model: ObservableObject {
         // Development: the same lines on standard output (started from a terminal with LJL_DEBUG_POSITIONS=1).
         if Sender.debugPositions { print("\(f.string(from: Date())) \(line)"); fflush(stdout) }
         if log.count > 300 { log.removeFirst(log.count - 300) }
+        // Into the diagnosis only lines that name no file (waveform failures carry just the kind of error).
+        if line.contains("keine Waveform") { diag?.error(line) }
     }
 
     func allowScreen() {
@@ -270,6 +326,8 @@ final class Model: ObservableObject {
 
     /// Says goodbye to LJ Link (its decks disappear at once) before the app ends.
     func stop() {
+        reportDiag()
+        diag?.stop()
         timer?.invalidate()
         room.stop()
         chatNet.drain() // the "bye" must go out before the app ends

@@ -240,8 +240,8 @@ struct NamesQuestion: View {
             .controlSize(.large)
         }
         Panel {
-            Label(L.t("Die App steuert Serato nicht und greift nicht auf Controller oder MIDI zu. Sie liest Seratos Logdatei und die Zeitanzeige im Serato-Fenster. Installiert wird nichts.",
-                      "The app does not control Serato and never touches controllers or MIDI. It reads Serato's log file and the time display in Serato's window. Nothing is installed."),
+            Label(L.t("Die App steuert Serato nicht und greift nicht auf Controller oder MIDI zu. Sie liest Seratos Logdatei und die Zeitanzeige im Serato-Fenster. LJL Link selbst installiert nichts.",
+                      "The app does not control Serato and never touches controllers or MIDI. It reads Serato's log file and the time display in Serato's window. LJL Link itself installs nothing."),
                   systemImage: "checkmark.shield")
                 .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
         }
@@ -300,11 +300,11 @@ struct RunningView: View {
                         .frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
                 }
                 .frame(height: 160)
-                Button(L.t("Protokoll kopieren", "Copy log")) {
+                Button(L.t("Log kopieren", "Copy log")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(model.log.joined(separator: "\n"), forType: .string)
                 }
-            } label: { Text(L.t("Protokoll", "Log")).font(.headline) }
+            } label: { Text(L.t("Log", "Log")).font(.headline) }
         }
     }
 }

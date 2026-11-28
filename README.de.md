@@ -136,7 +136,7 @@ Club-Schlüssel.
 
 ```mermaid
 flowchart LR
-  S["Serato DJ Pro<br/>auf dem Mac des DJs"] -->|"Protokoll · geladene Datei · Zeitanzeige<br/>(nur lesen)"| L["LJL Link<br/>auf dem Mac des DJs"]
+  S["Serato DJ Pro<br/>auf dem Mac des DJs"] -->|"Logdatei · geladene Datei · Zeitanzeige<br/>(nur lesen)"| L["LJL Link<br/>auf dem Mac des DJs"]
   L -->|"Decks · BPM · Tonart<br/>Waveforms · Position"| J["LJ Link<br/>Lichtbooth"]
   J -->|Tempo| D["Lichtpult<br/>grandMA · Daslight · …"]
   J -->|"Tempo · Track"| V["VJ-Link<br/>Visuals"]
@@ -246,7 +246,7 @@ sagt dann, dass der Stick neu vorbereitet werden muss.
 
 LJL Link, [LJ Link](https://github.com/skyplayser/LJ-Link) und [VJ-Link](https://github.com/skyplayser/VJ-LINK) im selben
 Netzwerk teilen sich einen Chatraum, ohne Server – so können DJ und Booth sich schreiben, statt über die Tanzfläche zu rufen.
-Nachrichten liegen nur im Arbeitsspeicher und landen nie in einer Datei, im Protokoll oder in einem Fehlerbericht. Der Chat ist **nicht
+Nachrichten liegen nur im Arbeitsspeicher und landen nie in einer Datei, im Log oder in einem Fehlerbericht. Der Chat ist **nicht
 verschlüsselt**: Wer im selben Netzwerk ist, kann mitlesen (mit einem Suite-Programm oder einem Netzwerkwerkzeug) – schreib also
 nichts Vertrauliches hinein –, und die anderen Programme geben Neuen die letzten bis zu 20 Nachrichten je Programm weiter.
 Mehr in der [Datenschutzerklärung](https://link-suite.de/datenschutz/). Der Chat ist eine Alpha und
@@ -261,7 +261,7 @@ und nicht im Club. Spezifikation:
 
 Nutze **Fehler melden** in der App: beschreib, was passiert, und lass *Diagnosedaten anhängen* angehakt. Die Diagnosedaten
 enthalten die Versionen von LJL Link, macOS und Serato, die Verbindung zu LJ Link, den Zustand der Decks (Länge, Position,
-Waveform) und die letzten Protokollzeilen – keine Tracktitel, keine Artists, keine Dateinamen, keinen Club-Schlüssel – und du
+Waveform) und die letzten Log-Zeilen – keine Tracktitel, keine Artists, keine Dateinamen, keinen Club-Schlüssel – und du
 siehst sie vor dem Senden. Schick den Bericht per E-Mail (dein Mailprogramm öffnet eine Mail an fehlermelden@nextphilm.de),
 sichere ihn als Datei oder kopiere ihn.
 
@@ -277,7 +277,7 @@ swift run -c release selftest   # Selbsttest ohne XCTest
 
 | Ordner | Inhalt |
 |---|---|
-| `sender/Sources/SenderCore` | alles Testbare: Serato-Protokoll, Track-Tags, Waveforms, Zeitanzeige, Club-Konfiguration, Protokoll zu LJ Link, Suite-Chat |
+| `sender/Sources/SenderCore` | alles Testbare: Serato-Logdatei, Track-Tags, Waveforms, Zeitanzeige, Club-Konfiguration, Protokoll zu LJ Link, Suite-Chat |
 | `sender/Sources/LJLLinkApp` | die App: Willkommen, Frage nach den Tracknamen, Decks, Chat, Fehlerbericht, Menüleiste |
 | `sender/Sources/ljlink-sender` | Kommandozeile für die Entwicklung |
 | `sender/Sources/selftest` | der Selbsttest |

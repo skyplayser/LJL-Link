@@ -101,8 +101,9 @@ install, stored in its settings; replaced together with the club key on "New key
 
 - `device`: a pseudonym of this Mac **for this one LJ Link**: the first 32 hex digits of
   HMAC-SHA256(key = the Mac's hardware UUID, message = `"ljl-pair:" + booth`). Nothing is stored on the DJ's Mac, the
-  hardware UUID never leaves it, and two LJ Links get different values (one booth cannot pose as this Mac at another).
-  Only sent to an LJ Link that announces `pair=1` and `booth`. With a `key` from club.json it may be sent too.
+  hardware UUID never leaves it, and two LJ Links get different values, so a pseudonym copied from one LJ Link is no use
+  at another. Only sent without a `key` (no club.json; LJL Link 0.4.1, 0.4.0 sent it with a key too) and only to an
+  LJ Link that announces `pair=1` and `booth`.
 
 **LJ Link decides in this order:**
 
@@ -135,8 +136,11 @@ old stick becomes invalid in one step. At most 32 entries; the oldest unused one
 next try at this place after 60 s. `reject key` from an LJ Link without `pair=1` and no club.json → "LJ Link in the
 booth is too old for approval without club.json".
 
-Known limit (same as with the key): the network is not encrypted. Someone in the same network who reads the traffic can
-copy the pseudonym of an approved Mac. The suite relies on the club's internal technical network.
+Known limits (same as with the key): the network is not encrypted, so someone in the same network who reads the traffic
+can copy the pseudonym of an approved Mac. And the `booth` id is public in Bonjour: a device that announces itself as
+LJ Link with a copied `booth` id gets the very pseudonym the real LJ Link knows. The suite relies on the club's internal
+technical network. The DJ cannot reset the pseudonym (it is derived, not stored); the lighting tech removes a Mac in
+LJ Link.
 
 ## Chat
 
