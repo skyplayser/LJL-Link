@@ -1,15 +1,15 @@
 name: Website
 
-# Publishes the folder site/ with GitHub Pages. To switch it on (once the repository is public): enable Pages
-# (Settings > Pages > Source: GitHub Actions) and add the repository variable PAGES_ENABLED = true
-# (Settings > Secrets and variables > Actions > Variables). Until then the job is skipped.
+# Die Website ist nach https://link-suite.de umgezogen. GitHub Pages liefert nur noch die Weiterleitungen aus
+# pages-weiterleitung/ aus, damit alte Links und Google-Treffer am richtigen Ziel landen. Der alte Stand der Website
+# liegt im Tag "website-github-pages-archiv"; site/ wird nicht mehr veröffentlicht.
+# Neu erzeugen: im Website-Projekt `node build.mjs && node tools/redirects.mjs`, dann den Ordner hier ersetzen.
 on:
   push:
     branches: [main]
     paths:
-      - "site/**"
+      - "pages-weiterleitung/**"
       - ".github/workflows/pages.yml"
-      - ".github/scripts/build_site.py"
   workflow_dispatch:
 
 permissions:
@@ -31,19 +31,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      # The German page de/ from the data-de attributes and the sitemap (standard library only).
-      - name: Build the site
-        run: python .github/scripts/build_site.py site
-
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: pages-weiterleitung
 
       - id: deployment
         uses: actions/deploy-pages@v4
