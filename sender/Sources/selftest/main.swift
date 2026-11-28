@@ -706,6 +706,7 @@ check(miscLine == "[E-Mail] [MAC] [Freigabe] [Datei]", "clean: e-mail, MAC, shar
 check(dc("token abcdefghijklmnopqrstuvwxyz0123456789") == "token [Kennung]", "clean: ids of 32 characters and more")
 check(dc("Gerät studio-mac.local, 192.168.1.20") == "Gerät [Rechner], 192.168.1.20", "clean: .local names go, private addresses stay")
 check(dc("/Volumes/Kunde X/Videos") == "/Volumes/[Stick]/Videos", "clean: the stick's own name")
+check(dc("Version 1.2.3.4.5 bleibt stehen, 8.8.8.8 nicht") == "Version 1.2.3.4.5 bleibt stehen, [IP] nicht", "clean v1.2: longer version numbers stay (\(dc("Version 1.2.3.4.5 bleibt stehen, 8.8.8.8 nicht")))")
 let derr = dd["errors"] as? [[String: Any]] ?? []
 check(derr.count == 20 && (derr.last?["text"] as? String)?.hasPrefix("Fehler 39") == true, "diagnose: the last 20 errors, newest last")
 check((derr.first?["text"] as? String)?.count ?? 999 <= 300, "diagnose: an error is cut to 300 characters")
@@ -721,6 +722,13 @@ try! FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath:
 let dro = Diagnose(version: "0.4.1", suiteDir: ro)!
 dro.start(); dro.error("x"); dro.flush(); dro.stop()
 check(!FileManager.default.fileExists(atPath: dro.file.path), "diagnose: a folder that cannot be written is ignored, the app goes on")
+// v1.2: the Link-Suite folder disappears while running -> it is never created again.
+let gone = dtmp.appendingPathComponent("gone")
+try! FileManager.default.createDirectory(at: gone, withIntermediateDirectories: true)
+let dgone = Diagnose(version: "0.4.2", suiteDir: gone)!
+try! FileManager.default.removeItem(at: gone)
+dgone.start(); dgone.error("x"); dgone.flush(); dgone.stop()
+check(!FileManager.default.fileExists(atPath: gone.path), "diagnose v1.2: the Link-Suite folder itself is never created")
 try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: ro.appendingPathComponent("diagnose").path)
 try? FileManager.default.removeItem(at: dtmp)
 

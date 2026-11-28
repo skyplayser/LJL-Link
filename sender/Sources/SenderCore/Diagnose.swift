@@ -115,7 +115,11 @@ public final class Diagnose: @unchecked Sendable {  // state behind `queue`
         } while true
         guard data.count <= Diagnose.maxBytes else { return }
         do {
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            // Only "diagnose/" inside an existing Link-Suite folder; the Link-Suite folder itself is never created (v1.2).
+            let dir = file.deletingLastPathComponent()
+            if !FileManager.default.fileExists(atPath: dir.path) {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+            }
             let tmp = file.appendingPathExtension("tmp")
             try data.write(to: tmp)
             if rename(tmp.path, file.path) != 0 { try? FileManager.default.removeItem(at: tmp) }
@@ -203,7 +207,8 @@ public final class Diagnose: @unchecked Sendable {  // state behind `queue`
             let timeLike = m.range(of: #"^\d{1,2}(?::\d{2}){1,3}$"#, options: .regularExpression) != nil
             return (m.contains("::") || m.split(separator: ":", omittingEmptySubsequences: false).count >= 6) && !timeLike ? "[IPv6]" : m
         }
-        reMap(#"\b\d{1,3}(?:\.\d{1,3}){3}\b"#) { isShowIp($0) ? $0 : "[IP]" }
+        // v1.2: no parts of longer version numbers ("1.2.3.4.5" stays).
+        reMap(#"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?!\.?\d)"#) { isShowIp($0) ? $0 : "[IP]" }
         re(#"\b[\w-]+\.(?:local|lan|fritz\.box)\b"#, "[Rechner]", .caseInsensitive)
         re(#"\b[A-Za-z0-9_-]{32,}\b"#, "[Kennung]")
         t = t.replacingOccurrences(of: "\t", with: " ")
