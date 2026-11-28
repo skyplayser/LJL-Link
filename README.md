@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://skyplayser.github.io/Link-Suite/"><img alt="Download the alpha for macOS" src="https://img.shields.io/badge/Download-alpha%20for%20macOS-22C8F0?style=for-the-badge"></a>
+  <a href="https://link-suite.de/en/launcher/"><img alt="Download the alpha for macOS" src="https://img.shields.io/badge/Download-alpha%20for%20macOS-22C8F0?style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -24,9 +24,9 @@
 </p>
 
 <p align="center">
-  <a href="https://skyplayser.github.io/LJL-Link/">Website</a> &nbsp;·&nbsp;
+  <a href="https://link-suite.de/en/ljl-link/">Website</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="https://skyplayser.github.io/LJ-Link/wiki-serato.html#ljl-link">Guide (LJ Link wiki)</a> &nbsp;·&nbsp;
+  <a href="https://link-suite.de/en/lj-link/wiki/serato/#ljl-link">Guide (LJ Link wiki)</a> &nbsp;·&nbsp;
   <a href="https://discord.gg/N6DMca4Bjk">Discord</a> &nbsp;·&nbsp;
   <a href="https://github.com/skyplayser/LJ-Link">LJ Link</a> &nbsp;·&nbsp;
   <a href="README.de.md">Deutsch</a>
@@ -177,7 +177,7 @@ Each loaded track gets a random id; the file path is never sent. The protocol is
 
 ## Install
 
-> **New: install and update through the [Link-Suite launcher](https://skyplayser.github.io/Link-Suite/).** Download the launcher ([macOS Apple Silicon](https://github.com/skyplayser/Link-Suite/releases/latest/download/Link-Suite-macos-arm64.dmg) · [macOS Intel](https://github.com/skyplayser/Link-Suite/releases/latest/download/Link-Suite-macos-intel.dmg)), open it and click *Install* next to LJL Link. The launcher downloads LJL Link straight from this repository's releases, checks the file and keeps LJL Link and every other program of the Link-Suite up to date.
+> **New: install and update through the [Link-Suite launcher](https://link-suite.de/en/launcher/).** Download the launcher ([macOS Apple Silicon](https://github.com/skyplayser/Link-Suite/releases/latest/download/Link-Suite-macos-arm64.dmg) · [macOS Intel](https://github.com/skyplayser/Link-Suite/releases/latest/download/Link-Suite-macos-intel.dmg)), open it and click *Install* next to LJL Link. The launcher downloads LJL Link straight from this repository's releases, checks the file and keeps LJL Link and every other program of the Link-Suite up to date.
 
 Install LJL Link with the Link-Suite launcher. For a USB stick, load it for the stick with the launcher and put it there; a
 `club.json` from the club next to it is optional (see [Approval and club.json](#approval-and-clubjson)).
@@ -197,7 +197,7 @@ On the first start macOS asks two questions:
 
 - **Local Network:** *Allow*. With it LJL Link finds LJ Link in the booth, and the chat works.
 - **Screen Recording:** switch it on for LJL Link in System Settings. LJL Link uses it only to read the time display in Serato's
-  window (details in the [privacy policy](https://skyplayser.github.io/LJL-Link/datenschutz.html)); nothing is stored or sent except the time. Without it everything works, only without the running position.
+  window (details in the [privacy policy](https://link-suite.de/en/datenschutz/)); nothing is stored or sent except the time. Without it everything works, only without the running position.
 
 ## Quick start
 
@@ -209,8 +209,8 @@ On the first start macOS asks two questions:
 4. **Play:** load tracks in Serato as usual. Your decks appear in LJ Link. At the end choose *Quit* (⌘Q) and unplug the stick,
    if you use one.
 
-The full guide is in the LJ Link wiki: **[Serato DJ Pro](https://skyplayser.github.io/LJ-Link/wiki-serato.html#ljl-link)** and
-[Use case: Serato on the DJ laptop](https://skyplayser.github.io/LJ-Link/wiki-case-serato.html). LJL Link has no wiki of its own.
+The full guide is in the LJ Link wiki: **[Serato DJ Pro](https://link-suite.de/en/lj-link/wiki/serato/#ljl-link)** and
+[Use case: Serato on the DJ laptop](https://link-suite.de/en/lj-link/wiki/case-serato/). LJL Link has no wiki of its own.
 
 ### Approval and club.json
 
@@ -245,7 +245,7 @@ network share one chat room, without a server – so the DJ and the booth can wr
 dance floor. Messages are kept only in memory, never written to a file, a log or a problem report. The chat is **not encrypted**:
 anyone in the same network can read along (with a suite program or a network tool), so do not write anything confidential, and
 the other programs pass the latest up to 20 messages per program on to newcomers. Details in the
-[privacy policy](https://skyplayser.github.io/LJL-Link/datenschutz.html). The chat is an alpha and can be switched
+[privacy policy](https://link-suite.de/en/datenschutz/). The chat is an alpha and can be switched
 off in the app; it was tested on one Mac with LJ Link, LJL Link and VJ-Link, not yet between two computers and not in a club. Specification: [docs/suite-chat.md in LJ Link](https://github.com/skyplayser/LJ-Link/blob/main/docs/suite-chat.md).
 
 > [!IMPORTANT]
@@ -315,6 +315,6 @@ fallback ready, for example tap tempo on the desk.
 <p align="center">
   <sub>Idea SKYPLAYSER/NEXTPHILM<br>
   Prompted with ❤️ made by Claude<br>
-  <a href="https://skyplayser.github.io/LJL-Link/impressum.html">Legal notice (Impressum)</a> ·
-  <a href="https://skyplayser.github.io/LJL-Link/datenschutz.html">Privacy</a></sub>
+  <a href="https://link-suite.de/en/impressum/">Legal notice (Impressum)</a> ·
+  <a href="https://link-suite.de/en/datenschutz/">Privacy</a></sub>
 </p>
