@@ -156,13 +156,65 @@ public final class Diagnose: @unchecked Sendable {  // state behind `queue`
         #endif
     }
 
-    /// One line, home folder as "~", a stick's name hidden, length capped.
-    public static func clean(_ s: String, _ max: Int) -> String {
-        var t = s
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        if home.count > 1 { t = t.replacingOccurrences(of: home, with: "~", options: .caseInsensitive) }
-        t = t.replacingOccurrences(of: #"/Volumes/[^/]+"#, with: "/Volumes/…", options: .regularExpression)
-        t = t.replacingOccurrences(of: #"[\r\n\t]+"#, with: " ", options: .regularExpression)
+    /// Who and where this Mac is, for `clean` (tests pass their own).
+    public struct Env: Sendable {
+        public var home: String, tmp: String, hosts: [String]
+        public init(home: String, tmp: String, hosts: [String]) { self.home = home; self.tmp = tmp; self.hosts = hosts }
+        public static let current = Env(
+            home: FileManager.default.homeDirectoryForCurrentUser.path,
+            tmp: NSTemporaryDirectory().hasSuffix("/") ? String(NSTemporaryDirectory().dropLast()) : NSTemporaryDirectory(),
+            hosts: [ProcessInfo.processInfo.hostName.replacingOccurrences(of: ".local", with: "", options: [.caseInsensitive, .anchored, .backwards]),
+                    Host.current().localizedName ?? ""].filter { $0.count > 2 })
+    }
+
+    /// Template v1.1 (Suite-Launcher diagnose-writer.ts `clean`): what may never go into the diagnosis is removed while
+    /// writing – first line only (no stack), temp and home folders in any spelling, the computer's names, file: URLs,
+    /// Windows paths, /Volumes (a stick's own name), UNC shares, e-mail, MAC, IPv6 (times and timecodes stay), public
+    /// IPv4, ids of 32 characters and more. The launcher filters again when reading.
+    public static func clean(_ s: String, _ max: Int, env: Env = .current) -> String {
+        var t = String(s.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\n" || $0 == "\r" }).first ?? "")
+        func lit(_ x: String, _ with: String) { t = t.replacingOccurrences(of: x, with: with, options: .caseInsensitive) }
+        func re(_ p: String, _ with: String, _ opts: NSRegularExpression.Options = []) {
+            guard let r = try? NSRegularExpression(pattern: p, options: opts) else { return }
+            t = r.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: with)
+        }
+        func reMap(_ p: String, _ opts: NSRegularExpression.Options = [], _ f: (String) -> String) {
+            guard let r = try? NSRegularExpression(pattern: p, options: opts) else { return }
+            var out = "", last = t.startIndex
+            for m in r.matches(in: t, range: NSRange(t.startIndex..., in: t)) {
+                guard let rg = Range(m.range, in: t) else { continue }
+                out += t[last..<rg.lowerBound] + f(String(t[rg])); last = rg.upperBound
+            }
+            t = out + t[last...]
+        }
+        for dir in [env.tmp.hasPrefix("/var/") ? "/private" + env.tmp : env.tmp, env.tmp] where dir.count > 3 { lit(dir, "[tmp]") }
+        if env.home.count > 1 { lit(env.home, "~") }
+        for h in env.hosts where h.count > 2 { lit(h, "[Rechner]") }
+        re(#"file://[^\s"')]+"#, "[Datei]", .caseInsensitive)
+        re(#"\b[A-Za-z]:[\\/]+Users[\\/]+[^\\/"']+"#, "~", .caseInsensitive)
+        re(#"/(?:Users|home)/[^/\s"']+"#, "~")
+        re(#"/private/var/folders/[^\s"']*"#, "[tmp]")
+        re(#"/Volumes/[^/"']+"#, "/Volumes/[Stick]")
+        re(#"\\\\[^\\\s"']+\\[^\\\s"']+"#, "[Freigabe]")
+        re(#"\b[A-Za-z]:[\\/][^\s"']*"#, "[Pfad]")
+        re(#"[\w.+-]+@[\w-]+\.[\w.-]+"#, "[E-Mail]")
+        re(#"\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\b"#, "[MAC]", .caseInsensitive)
+        reMap(#"(?<![\w:.])[0-9a-f]*(?::[0-9a-f]*){2,}(?![\w:])"#, .caseInsensitive) { m in
+            let timeLike = m.range(of: #"^\d{1,2}(?::\d{2}){1,3}$"#, options: .regularExpression) != nil
+            return (m.contains("::") || m.split(separator: ":", omittingEmptySubsequences: false).count >= 6) && !timeLike ? "[IPv6]" : m
+        }
+        reMap(#"\b\d{1,3}(?:\.\d{1,3}){3}\b"#) { isShowIp($0) ? $0 : "[IP]" }
+        re(#"\b[\w-]+\.(?:local|lan|fritz\.box)\b"#, "[Rechner]", .caseInsensitive)
+        re(#"\b[A-Za-z0-9_-]{32,}\b"#, "[Kennung]")
+        t = t.replacingOccurrences(of: "\t", with: " ")
         return String(t.prefix(max))
+    }
+
+    /// Show network: private, loopback, link-local and Art-Net (2.x/10.x). Everything else counts as public.
+    public static func isShowIp(_ ip: String) -> Bool {
+        let p = ip.split(separator: ".").compactMap { Int($0) }
+        guard p.count == 4 else { return false }
+        let (a, b) = (p[0], p[1])
+        return a == 10 || a == 2 || a == 127 || (a == 192 && b == 168) || (a == 172 && (16...31).contains(b)) || (a == 169 && b == 254)
     }
 }

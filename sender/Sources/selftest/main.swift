@@ -690,8 +690,22 @@ dd = diagDoc()
 let dtext = (try? String(contentsOf: dg.file, encoding: .utf8)) ?? ""
 let sum = dd["summary"] as? [String: String] ?? [:]
 check(sum["App"] == "~/Desktop/LJL Link.app" && !dtext.contains(homePath), "diagnose: the home folder becomes ~ (no user name)")
-check(sum["Stick"] == "/Volumes/…/LJL Link.app", "diagnose: the stick's name is hidden")
-check(sum["Zeile"] == "a b", "diagnose: one line per value")
+check(sum["Stick"] == "/Volumes/[Stick]/LJL Link.app", "diagnose: the stick's name is hidden")
+check(sum["Zeile"] == "a", "diagnose: only the first line (no stack)")
+// Template v1.1 (Suite-Launcher tests/diagnose.test.ts), ported.
+let denv = Diagnose.Env(home: "/Users/philipp", tmp: "/var/folders/x7/abc/T", hosts: ["Philipps-MBP"])
+func dc(_ s: String) -> String { Diagnose.clean(s, 300, env: denv) }
+check(dc("Fehler in /USERS/PHILIPP/Shows/a.mp4\n at f (x.js:1)") == "Fehler in ~/Shows/a.mp4", "clean: home folder in any spelling, first line only (\(dc("Fehler in /USERS/PHILIPP/Shows/a.mp4\n at f (x.js:1)")))")
+check(dc("C:\\Users\\PHILIP~1\\AppData\\x") == "~\\AppData\\x", "clean: Windows short user name (\(dc("C:\\Users\\PHILIP~1\\AppData\\x")))")
+check(dc("/private/var/folders/x7/abc/T/y.log") == "[tmp]/y.log", "clean: temp folder under /private (\(dc("/private/var/folders/x7/abc/T/y.log")))")
+check(dc("NDI-Quelle PHILIPPS-MBP (VJ)") == "NDI-Quelle [Rechner] (VJ)", "clean: computer name (\(dc("NDI-Quelle PHILIPPS-MBP (VJ)")))")
+let ipLine = dc("fe80::1 und 93.184.216.34, Art-Net 2.0.0.1, TC 01:00:00:00")
+check(ipLine == "[IPv6] und [IP], Art-Net 2.0.0.1, TC 01:00:00:00", "clean: IPv6 and public IPv4 go, show network and timecode stay (\(ipLine))")
+let miscLine = dc("max@example.com aa:bb:cc:dd:ee:ff \\\\nas\\shows file:///x")
+check(miscLine == "[E-Mail] [MAC] [Freigabe] [Datei]", "clean: e-mail, MAC, share, file URL (\(miscLine))")
+check(dc("token abcdefghijklmnopqrstuvwxyz0123456789") == "token [Kennung]", "clean: ids of 32 characters and more")
+check(dc("Gerät studio-mac.local, 192.168.1.20") == "Gerät [Rechner], 192.168.1.20", "clean: .local names go, private addresses stay")
+check(dc("/Volumes/Kunde X/Videos") == "/Volumes/[Stick]/Videos", "clean: the stick's own name")
 let derr = dd["errors"] as? [[String: Any]] ?? []
 check(derr.count == 20 && (derr.last?["text"] as? String)?.hasPrefix("Fehler 39") == true, "diagnose: the last 20 errors, newest last")
 check((derr.first?["text"] as? String)?.count ?? 999 <= 300, "diagnose: an error is cut to 300 characters")

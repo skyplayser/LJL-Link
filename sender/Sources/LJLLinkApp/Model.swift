@@ -12,7 +12,7 @@ enum L {
 @MainActor
 final class Model: ObservableObject {
     static let shared = Model()
-    static let version = "0.4.1"
+    static let version = "0.4.2"
 
     enum Phase: Equatable { case askNames, running }
     enum Link: Equatable { case connecting, connected, rejected, waiting, pending }
